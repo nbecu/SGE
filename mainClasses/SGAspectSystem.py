@@ -45,16 +45,18 @@ class SGSymbology:
         self.parent_symbology = None  # Parent symbology (for .extend() chains)
         self.visible_in_menu = True  # Can be hidden from menu (for intermediate construction symbologies)
 
-    def resolve_aspect_hierarchy(self, entity=None, attribute_value=None):
+    def resolve_aspect_hierarchy(self, entity=None, attribute_value=None, model=None):
         """
         Resolve SGAspect considering the full parent-child hierarchy.
 
         Traverses from root to leaf, combining aspects at each level.
+        Each level resolves using its own attribute from the model.
         Properties from deeper levels (closer to leaf) override parent properties.
 
         Args:
-            entity (optional): Entity instance (required for rule_function)
-            attribute_value (optional): Attribute value (for category/gradient lookup)
+            entity (optional): Entity instance (required for rule_function and attribute lookup)
+            attribute_value (optional): Attribute value (for backward compat, used if model not available)
+            model (optional): SGModel instance (for looking up attribute names per symbology)
 
         Returns:
             SGAspect or None
@@ -68,11 +70,31 @@ class SGSymbology:
             chain.insert(0, current)  # Insert at beginning to get root-first order
             current = current.parent_symbology
 
+        # Try to get model from entity if not provided
+        if model is None and entity and hasattr(entity, 'model'):
+            model = entity.model
+
         # Resolve and merge aspects from root to leaf
         combined_aspect = None
 
         for symbology in chain:
-            aspect = symbology.resolve_aspect(entity=entity, attribute_value=attribute_value)
+            # Find the attribute for this symbology level
+            attr_for_level = None
+            attr_value_for_level = None
+
+            if model and hasattr(model, 'symbology_to_attribute'):
+                # Look up attribute name for this symbology
+                attr_for_level = model.symbology_to_attribute.get(symbology.name)
+                if attr_for_level and entity and hasattr(entity, 'getValue'):
+                    # Get the value for this attribute from the entity
+                    attr_value_for_level = entity.getValue(attr_for_level)
+
+            # Use the level's attribute value, or fallback to provided attribute_value
+            if attr_value_for_level is None:
+                attr_value_for_level = attribute_value
+
+            # Resolve aspect for this level
+            aspect = symbology.resolve_aspect(entity=entity, attribute_value=attr_value_for_level)
             if aspect:
                 if combined_aspect is None:
                     # First aspect: copy all properties to combined_aspect
@@ -435,17 +457,20 @@ class SGAspectResolver:
         attr_value = entity.value(attribute) if hasattr(entity, 'value') else None
 
         # Helper to resolve with hierarchy support
-        def _resolve_with_hierarchy(symbology, entity, attr_value):
+        def _resolve_with_hierarchy(symbology, entity, attr_value, model):
             """Resolve symbology, using hierarchy if present"""
             if hasattr(symbology, 'parent_symbology') and symbology.parent_symbology:
-                return symbology.resolve_aspect_hierarchy(entity=entity, attribute_value=attr_value)
+                return symbology.resolve_aspect_hierarchy(entity=entity, attribute_value=attr_value, model=model)
             else:
                 return symbology.resolve_aspect(entity=entity, attribute_value=attr_value)
+
+        # Get model for hierarchy resolution
+        model = entity.model if hasattr(entity, 'model') else None
 
         # 1. Try entity instance override first
         if hasattr(entity, 'instance_aspects') and symbology_name in entity.instance_aspects:
             symbology = entity.instance_aspects[symbology_name]
-            aspect = _resolve_with_hierarchy(symbology, entity, attr_value)
+            aspect = _resolve_with_hierarchy(symbology, entity, attr_value, model)
             if aspect:
                 return aspect
 
@@ -455,7 +480,7 @@ class SGAspectResolver:
                 group = entity.model.symbology_groups[symbology_name]
                 symbology = group.get_symbology_for_type(entity.type.name)
                 if symbology:
-                    aspect = _resolve_with_hierarchy(symbology, entity, attr_value)
+                    aspect = _resolve_with_hierarchy(symbology, entity, attr_value, model)
                     if aspect:
                         return aspect
 
@@ -463,7 +488,7 @@ class SGAspectResolver:
         if hasattr(entity, 'model') and hasattr(entity.model, 'symbologies'):
             if symbology_name in entity.model.symbologies:
                 symbology = entity.model.symbologies[symbology_name]
-                aspect = _resolve_with_hierarchy(symbology, entity, attr_value)
+                aspect = _resolve_with_hierarchy(symbology, entity, attr_value, model)
                 if aspect:
                     return aspect
 
