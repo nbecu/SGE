@@ -116,6 +116,8 @@ class SGSymbology:
         """
         Resolve which SGAspect applies to this entity/value.
 
+        Includes automatic inheritance from default symbologies defined for the entity type.
+
         Args:
             entity (optional): Entity instance (required for rule_function)
             attribute_value (optional): Attribute value (for category/gradient lookup)
@@ -126,7 +128,11 @@ class SGSymbology:
         # Pattern 1: Rule-based symbology (highest priority)
         if self.rule_function and entity:
             try:
-                return self.rule_function(entity)
+                aspect = self.rule_function(entity)
+                # Merge with default symbologies for the entity type
+                if aspect and hasattr(entity, 'type') and hasattr(entity.type, '_default_symbology_by_attribute'):
+                    aspect = self._merge_with_defaults(aspect, entity)
+                return aspect
             except Exception:
                 return None
 
@@ -142,18 +148,25 @@ class SGSymbology:
             # Exact match: check if applies based on apply_if conditions
             if attribute_value in self.mapping:
                 matched_aspect = self.mapping[attribute_value]
-                # If no apply_if conditions, return exact match immediately
+                # If no apply_if conditions, return exact match with defaults merged
                 if not has_apply_if:
+                    if entity:
+                        matched_aspect = self._merge_with_defaults(matched_aspect, entity)
                     return matched_aspect
                 # If has apply_if and this aspect applies, return it
                 if hasattr(matched_aspect, 'is_applicable') and matched_aspect.is_applicable(entity):
+                    if entity:
+                        matched_aspect = self._merge_with_defaults(matched_aspect, entity)
                     return matched_aspect
                 # If exact match exists but doesn't apply, continue to search all applying aspects
 
             # If no exact match and interpolation is enabled, interpolate
             if self.interpolation and len(self.mapping) > 0 and not has_apply_if:
                 try:
-                    return self._interpolate_aspect(attribute_value)
+                    aspect = self._interpolate_aspect(attribute_value)
+                    if entity:
+                        aspect = self._merge_with_defaults(aspect, entity)
+                    return aspect
                 except Exception:
                     pass
 
@@ -167,9 +180,15 @@ class SGSymbology:
                         tolerance = 1e-6
                         for key in reversed(numeric_keys):
                             if key <= attribute_value + tolerance:
-                                return self.mapping[key]
+                                aspect = self.mapping[key]
+                                if entity:
+                                    aspect = self._merge_with_defaults(aspect, entity)
+                                return aspect
                         # If value is below all keys, use the first key
-                        return self.mapping[numeric_keys[0]]
+                        aspect = self.mapping[numeric_keys[0]]
+                        if entity:
+                            aspect = self._merge_with_defaults(aspect, entity)
+                        return aspect
                 except Exception:
                     pass
 
@@ -182,9 +201,65 @@ class SGSymbology:
                         continue
                     # Return first aspect that applies (apply_if condition is true)
                     if aspect.is_applicable(entity):
+                        if entity:
+                            aspect = self._merge_with_defaults(aspect, entity)
                         return aspect
 
         return None
+
+    def _merge_with_defaults(self, aspect, entity):
+        """
+        Merge an aspect with all default symbologies from the entity type.
+
+        Default symbologies are resolved for each attribute and merged with the provided aspect.
+        The provided aspect properties override defaults for non-None values.
+
+        Args:
+            aspect (SGAspect): Aspect to merge with defaults
+            entity: Entity instance with .type._default_symbology_by_attribute
+
+        Returns:
+            SGAspect: Merged aspect with defaults applied
+        """
+        from mainClasses.SGAspect import SGAspect
+
+        if not hasattr(entity, 'type') or not hasattr(entity.type, '_default_symbology_by_attribute'):
+            return aspect
+
+        entity_type = entity.type
+        merged = SGAspect()
+
+        # Apply all default symbologies
+        for def_attribute, default_mapping_or_aspect in entity_type._default_symbology_by_attribute.items():
+            entity_value = entity.getValue(def_attribute) if hasattr(entity, 'getValue') else None
+
+            if isinstance(default_mapping_or_aspect, dict):
+                # Mapping: find aspect for this value
+                if entity_value in default_mapping_or_aspect:
+                    default_aspect = default_mapping_or_aspect[entity_value]
+                    if isinstance(default_aspect, SGAspect):
+                        # Merge default into merged
+                        for attr_name in dir(default_aspect):
+                            if not attr_name.startswith('_') and not callable(getattr(default_aspect, attr_name)):
+                                val = getattr(default_aspect, attr_name)
+                                if val is not None and getattr(merged, attr_name, None) is None:
+                                    setattr(merged, attr_name, val)
+            elif isinstance(default_mapping_or_aspect, SGAspect):
+                # Fixed aspect: apply to all
+                for attr_name in dir(default_mapping_or_aspect):
+                    if not attr_name.startswith('_') and not callable(getattr(default_mapping_or_aspect, attr_name)):
+                        val = getattr(default_mapping_or_aspect, attr_name)
+                        if val is not None and getattr(merged, attr_name, None) is None:
+                            setattr(merged, attr_name, val)
+
+        # Merge provided aspect (overrides defaults)
+        for attr_name in dir(aspect):
+            if not attr_name.startswith('_') and not callable(getattr(aspect, attr_name)):
+                val = getattr(aspect, attr_name)
+                # Always apply provided aspect properties (they override defaults)
+                setattr(merged, attr_name, val)
+
+        return merged
 
     def extend(self, name, mapping, rule_function=None, visible_in_menu=True):
         """

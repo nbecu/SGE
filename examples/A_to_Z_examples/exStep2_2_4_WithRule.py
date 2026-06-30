@@ -7,15 +7,14 @@ monApp=QtWidgets.QApplication([])
 
 myModel=SGModel(700,600, windowTitle="Rule-based symbology - Combining 2 attributes")
 
-Cell = myModel.newCellsOnGrid(10, 10, "square", size=50)
+Cell = myModel.newCellsOnGrid(3, 3, "square", size=100)
 Cell.setEntities("landUse", "grass")
 Cell.setEntities_withColumn("landUse", "forest", 1)
-Cell.setEntities_withColumn("landUse", "forest", 2)
-Cell.setRandomEntities("landUse", "shrub", 10)
+Cell.setRandomEntities("landUse", "shrub", 3)
 
 # Add protection level attribute
 Cell.setEntities("ProtectionLevel", "Free")
-Cell.setRandomEntities("ProtectionLevel", "Reserve", 1)
+Cell.setRandomEntities("ProtectionLevel", "Reserve", 3)
 
 # ============================================================================
 # Default symbology for landUse: colors (Level 0)
