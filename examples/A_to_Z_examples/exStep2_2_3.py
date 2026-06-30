@@ -31,14 +31,11 @@ Cell.newSymbologyExtended([
         "forest": Qt.darkGreen
     },
     "ProtectionLevel", {
-        "Reserve": SGAspect(border_color=Qt.magenta, border_size=3),
+        "Reserve": SGAspect(border_color=Qt.magenta, border_size=5),
         "Free": SGAspect(border_color=Qt.gray, border_size=1)
     }
 ], name="LandUse_Protected_Magenta")
 
-
-# Display the main symbology
-# Cell.displaySymbology("LandUse_Protected_Magenta")
 
 myModel.launch()
 
