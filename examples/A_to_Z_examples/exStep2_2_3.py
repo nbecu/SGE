@@ -20,25 +20,20 @@ Cell.setRandomEntities("ProtectionLevel", "Reserve", 1)
 
 
 # Symbology allows to specify the visual representation (color, shape, etc.) of cells based on attribute values
-# In this example there are two symbologies for the same attribute:
-# The first can see the difference between grass and shrub, the second cannot
-Cell.newSymbology("landUse",{"grass":Qt.green,"shrub":Qt.yellow,"forest":Qt.darkGreen}, name="ICanSeeShrub")
-Cell.newSymbology("landUse",{"grass":Qt.green,"shrub":Qt.green,"forest":Qt.darkGreen}, name="ICantSeeShrub")
-
-# Symbology for border visualization: first symbology shows only border color
+# First symbology combines both background color and border styling
 Cell.newSymbology("ProtectionLevel", {
-    "Reserve": SGAspect(border_color=Qt.magenta),
-    "Free": SGAspect(border_color=Qt.transparent)
-}, name="ProtectionLevel_1")
+    "Reserve": SGAspect(background_color=Qt.magenta, border_color=Qt.darkMagenta, border_size=3),
+    "Free": SGAspect(background_color=Qt.white, border_color=Qt.gray, border_size=1)
+}, name="ProtectionLevel_Style1")
 
-# Second symbology shows both border color and width
+# Second symbology shows a different style combination
 Cell.newSymbology("ProtectionLevel", {
-    "Reserve": SGAspect(border_color=Qt.magenta, border_size=5),
-    "Free": SGAspect(border_color=Qt.black, border_size=1)
-}, name="ProtectionLevel_2")
+    "Reserve": SGAspect(background_color=Qt.red, border_color=Qt.darkRed, border_size=5),
+    "Free": SGAspect(background_color=Qt.lightGray, border_color=Qt.black, border_size=1)
+}, name="ProtectionLevel_Style2")
 
-# Display the second symbology (with color and width)
-Cell.displaySymbology("ProtectionLevel_2")
+# Display the second symbology style
+Cell.displaySymbology("ProtectionLevel_Style2")
 
 myModel.launch() 
 
