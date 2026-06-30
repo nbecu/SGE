@@ -1338,6 +1338,79 @@ class SGEntityType(AttributeAndValueFunctionalities):
         symbology.is_classification = True
         return symbology
 
+    def newSymbologyCombined(self, flat_spec, name, visible_in_menu=True):
+        """
+        Create a combined (extended) symbology with ultra-simple syntax.
+
+        Pass a flat list alternating attributes and value mappings.
+        Automatically creates a hierarchy where each level extends the previous.
+
+        Args:
+            flat_spec (list): Flat list of [attribute1, mapping1, attribute2, mapping2, ...]
+                            - Even indices (0, 2, 4...): attribute names
+                            - Odd indices (1, 3, 5...): value_aspects dictionaries
+            name (str): Final symbology name (the deepest level)
+            visible_in_menu (bool): Whether to show final symbology in menu (default True)
+
+        Returns:
+            SGSymbology: The final (deepest) symbology in the chain
+
+        Example:
+            # Creates 2-level hierarchy: landUse (base) + ProtectionLevel (extended)
+            sym = Cell.newSymbologyCombined([
+                "landUse", {
+                    "grass": Qt.green,
+                    "shrub": Qt.yellow,
+                    "forest": Qt.darkGreen
+                },
+                "ProtectionLevel", {
+                    "Reserve": SGAspect(border_color=Qt.magenta, border_size=3),
+                    "Free": SGAspect(border_color=Qt.gray, border_size=1)
+                }
+            ], name="LandUse_Protected_Magenta")
+        """
+        if len(flat_spec) < 2 or len(flat_spec) % 2 != 0:
+            raise ValueError("flat_spec must have even length: [attr1, mapping1, attr2, mapping2, ...]")
+
+        # Extract pairs of (attribute, mapping)
+        pairs = []
+        for i in range(0, len(flat_spec), 2):
+            attribute = flat_spec[i]
+            mapping = flat_spec[i + 1]
+            pairs.append((attribute, mapping))
+
+        if len(pairs) == 0:
+            raise ValueError("At least one (attribute, mapping) pair required")
+
+        # Build the chain
+        current_symbology = None
+
+        for level, (attribute, mapping) in enumerate(pairs):
+            is_last = (level == len(pairs) - 1)
+
+            if level == 0:
+                # First level: use newSymbology with generated name
+                level_name = f"{name}_Level{level}"
+                current_symbology = self.newSymbology(
+                    attribute, mapping,
+                    name=level_name,
+                    visible_in_menu=False  # Hide intermediate levels
+                )
+            else:
+                # Subsequent levels: extend from previous
+                level_name = name if is_last else f"{name}_Level{level}"
+                level_visible = visible_in_menu if is_last else False
+
+                current_symbology = self.extendSymbology(
+                    parent_symbology=current_symbology,
+                    attribute=attribute,
+                    value_aspects=mapping,
+                    name=level_name,
+                    visible_in_menu=level_visible
+                )
+
+        return current_symbology
+
     def buildSymbologyChain(self, chain_spec, parent_name=None):
         """
         Build a chain of extended symbologies with simplified syntax.

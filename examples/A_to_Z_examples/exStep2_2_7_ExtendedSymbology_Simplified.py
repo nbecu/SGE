@@ -20,34 +20,35 @@ Cell.setEntities("Accessibility", "Easy")
 Cell.setRandomEntities("Accessibility", "Hard", 2)
 
 # ============================================================================
-# SIMPLIFIED SYNTAX: Build symbology chain in one call
+# ULTRA-SIMPLIFIED SYNTAX: newSymbologyCombined()
 # ============================================================================
-# Each tuple: (attribute, values_dict, name, visible_in_menu)
-Cell.buildSymbologyChain([
-    ("landUse", {
+# Flat list: [attribute1, mapping1, attribute2, mapping2, ...]
+# Creates hierarchy automatically!
+
+Cell.newSymbologyCombined([
+    "landUse", {
         "grass": Qt.green,
         "shrub": Qt.yellow,
         "forest": Qt.darkGreen
-    }, "LandUse_Base", False),
-
-    ("ProtectionLevel", {
+    },
+    "ProtectionLevel", {
         "Reserve": SGAspect(border_color=Qt.magenta, border_size=3),
         "Free": SGAspect(border_color=Qt.gray, border_size=1)
-    }, "LandUse_Protected_Magenta", True),
+    }
+], name="LandUse_Protected_Magenta")
 
-    ("ProtectionLevel", {
+# Alternative: with red borders
+Cell.newSymbologyCombined([
+    "landUse", {
+        "grass": Qt.green,
+        "shrub": Qt.yellow,
+        "forest": Qt.darkGreen
+    },
+    "ProtectionLevel", {
         "Reserve": SGAspect(border_color=Qt.darkRed, border_size=5),
         "Free": SGAspect(border_color=Qt.black, border_size=1)
-    }, "LandUse_Protected_Red", False),
-])
-
-# Second chain: extend from magenta with accessibility
-Cell.buildSymbologyChain([
-    ("Accessibility", {
-        "Hard": SGAspect(opacity=0.6, text_content="♦ HARD"),
-        "Easy": SGAspect(opacity=1.0, text_content="✓ EASY")
-    }, "LandUse_Protected_Magenta_Accessible", False, parent_name="LandUse_Protected_Magenta")
-])
+    }
+], name="LandUse_Protected_Red", visible_in_menu=False)
 
 # Display the main symbology
 Cell.displaySymbology("LandUse_Protected_Magenta")
