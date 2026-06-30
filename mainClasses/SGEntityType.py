@@ -391,7 +391,7 @@ class SGEntityType(AttributeAndValueFunctionalities):
         return ''.join(word.capitalize() for word in attribute.split('_'))
     
     
-    def _registerSymbologyWithModel(self, symbology, attribute, name, symbology_key=None):
+    def _registerSymbologyWithModel(self, symbology, attribute, name, symbology_key=None, auto_display=True):
         """Register a symbology with the model, groups, and menu bar.
 
         This is a shared helper for all symbology creation methods.
@@ -431,9 +431,9 @@ class SGEntityType(AttributeAndValueFunctionalities):
             self.model._addOrUpdateGroupMenuItem(name)
             self.model.addEntTypeSymbologyinMenuBar(self, name, isBorder=False)
 
-        # Auto-display first symbology created for each attribute
+        # Auto-display first symbology created for each attribute (if auto_display=True)
         # Subsequent symbologies for the same attribute don't auto-display (user can switch via menu)
-        if attribute not in self._first_symbology_by_attribute:
+        if auto_display and attribute not in self._first_symbology_by_attribute:
             self._first_symbology_by_attribute[attribute] = name
             # Only call displaySymbology if this is ALSO the first symbology for this entity type
             # This ensures multiple attributes can have their first symbologies auto-active
@@ -1090,7 +1090,7 @@ class SGEntityType(AttributeAndValueFunctionalities):
         return model_action
     
 
-    def newSymbology(self, attribute, value_aspects=None, name=None, visible_in_menu=True, **shared_aspect):
+    def newSymbology(self, attribute, value_aspects=None, name=None, visible_in_menu=True, auto_display=True, **shared_aspect):
         """
         Declare a new symbology for nominal/discrete attribute values.
 
@@ -1127,6 +1127,9 @@ class SGEntityType(AttributeAndValueFunctionalities):
             name (str, optional): Symbology name
                 - If None: auto-derived from attribute (e.g., 'health' → 'Health')
                 - If provided: use explicitly (required for multiple symbologies per attribute)
+            visible_in_menu (bool): Whether to show in menu (default True)
+            auto_display (bool): Whether to auto-display if first for this attribute (default True)
+                                Set to False to create a symbology without auto-displaying it
             **shared_aspect: SGAspect properties applied to ALL values in mapping.
                             Example: newSymbology("health", {...}, border_size=2, border_color="black")
                             Will apply border_size=2 and border_color="black" to all health values.
@@ -1232,7 +1235,7 @@ class SGEntityType(AttributeAndValueFunctionalities):
         symbology.visible_in_menu = visible_in_menu
 
         # Register with model (common for all symbology types)
-        self._registerSymbologyWithModel(symbology, attribute, name, symbology_key)
+        self._registerSymbologyWithModel(symbology, attribute, name, symbology_key, auto_display=auto_display)
 
         # Mark symbology type if not already marked
         if not hasattr(symbology, 'is_gradient'):
@@ -1394,7 +1397,8 @@ class SGEntityType(AttributeAndValueFunctionalities):
                 current_symbology = self.newSymbology(
                     attribute, mapping,
                     name=level_name,
-                    visible_in_menu=False  # Hide intermediate levels
+                    visible_in_menu=False,  # Hide intermediate levels
+                    auto_display=False  # Don't auto-display Level 0; let the final symbology handle it
                 )
             else:
                 # Subsequent levels: extend from previous
@@ -1539,6 +1543,15 @@ class SGEntityType(AttributeAndValueFunctionalities):
         if visible_in_menu:
             self.model._addOrUpdateGroupMenuItem(name)
             self.model.addEntTypeSymbologyinMenuBar(self, name, isBorder=False)
+
+        # Auto-display first symbology for this attribute (same logic as newSymbology)
+        if attribute not in self._first_symbology_by_attribute:
+            self._first_symbology_by_attribute[attribute] = name
+            current_active = self.model.active_symbologies_by_type.get(self.name, [])
+            if not current_active:
+                self.displaySymbology(name)
+            else:
+                self.model._addActiveSymbologies(self.name, name)
 
         return new_sym
 

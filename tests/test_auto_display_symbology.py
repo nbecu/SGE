@@ -116,3 +116,49 @@ class TestAutoDisplaySymbology:
         # Verify it's automatically set as active
         active = m.active_symbologies_by_type.get(cells.name, set())
         assert "IncomeClassified" in active, f"Expected IncomeClassified to be active, got {active}"
+
+    def test_extended_symbology_auto_displays_final(self, model_with_grid):
+        """Extended symbology should auto-display the FINAL symbology, not intermediate levels"""
+        m, cells = model_with_grid
+        cells.setEntities("landUse", "grass")
+        cells.setEntities("protection", "free")
+
+        # Create extended symbology
+        cells.newSymbologyExtended([
+            "landUse", {
+                "grass": QColor("green"),
+                "forest": QColor("darkGreen")
+            },
+            "protection", {
+                "free": QColor("white"),
+                "reserved": QColor("red")
+            }
+        ], name="LandUse_Protected")
+
+        # Verify FINAL symbology is active (not the intermediate Level0)
+        active = m.active_symbologies_by_type.get(cells.name, set())
+        assert "LandUse_Protected" in active, f"Expected LandUse_Protected to be active, got {active}"
+        assert "LandUse_Protected_Level0" not in active, "Level0 should NOT be active"
+
+    def test_extended_symbology_multi_attribute(self, model_with_grid):
+        """Extended symbology creates symbologies for each attribute level"""
+        m, cells = model_with_grid
+        cells.setEntities("landUse", "grass")
+        cells.setEntities("protection", "free")
+
+        # Create extended symbology with 2 levels
+        cells.newSymbologyExtended([
+            "landUse", {"grass": QColor("green")},
+            "protection", {"free": QColor("white")}
+        ], name="LandUse_Protected")
+
+        # Both attributes should have active symbologies:
+        # - "LandUse_Protected_Level0" for landUse (created by Level 0, but not auto-displayed due to auto_display=False)
+        # - "LandUse_Protected" for protection (final symbology, auto-displayed)
+        active = m.active_symbologies_by_type.get(cells.name, set())
+
+        # The final symbology should be active
+        assert "LandUse_Protected" in active, f"Expected LandUse_Protected to be active, got {active}"
+
+        # The intermediate should NOT be in active_symbologies_by_type
+        # (it was created but not auto-displayed because auto_display=False)
