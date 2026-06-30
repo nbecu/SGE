@@ -1149,6 +1149,17 @@ class SGEntityType(AttributeAndValueFunctionalities):
             # Store the default mapping for this attribute
             # It will be inherited by all symbologies created for this attribute
             self._default_symbology_by_attribute[attribute] = value_aspects
+
+            # Create an implicit symbology for this default and auto-display it
+            # This ensures the colors are actually shown on the grid
+            default_symbology_name = f"_default_{attribute}"
+            self.newSymbology(
+                attribute,
+                value_aspects,
+                name=default_symbology_name,
+                visible_in_menu=False,  # Hide from menu (it's implicit)
+                auto_display=True  # Always display (it's the default)
+            )
             return
 
         # MODE 2: Entity-wide default (OLD, backward compat)
