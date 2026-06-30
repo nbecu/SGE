@@ -75,13 +75,13 @@ class SGSymbology:
             aspect = symbology.resolve_aspect(entity=entity, attribute_value=attribute_value)
             if aspect:
                 if combined_aspect is None:
-                    combined_aspect = aspect.copy() if hasattr(aspect, 'copy') else SGAspect()
-                    # Copy all properties from first aspect
+                    # First aspect: copy all properties to combined_aspect
+                    combined_aspect = SGAspect()
                     for attr in dir(aspect):
                         if not attr.startswith('_') and not callable(getattr(aspect, attr)):
                             setattr(combined_aspect, attr, getattr(aspect, attr))
                 else:
-                    # Merge: properties from this aspect override combined_aspect
+                    # Merge: properties from this aspect override combined_aspect (child overrides parent)
                     for attr in dir(aspect):
                         if not attr.startswith('_') and not callable(getattr(aspect, attr)):
                             value = getattr(aspect, attr, None)
