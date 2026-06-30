@@ -42,8 +42,8 @@ def combined_attribute_rule(cell):
 
     Different combinations → different border styles
     """
-    land_use = cell.getAttribute("landUse")
-    protection = cell.getAttribute("ProtectionLevel")
+    land_use = cell.getValue("landUse")
+    protection = cell.getValue("ProtectionLevel")
 
     # Forest + Reserve = thick magenta border (high priority)
     if land_use == "forest" and protection == "Reserve":

@@ -46,8 +46,8 @@ def advanced_multi_context_rule(cell):
 
     Result: Different styles based on position AND attributes
     """
-    land_use = cell.getAttribute("landUse")
-    protection = cell.getAttribute("ProtectionLevel")
+    land_use = cell.getValue("landUse")
+    protection = cell.getValue("ProtectionLevel")
 
     # Access cell position
     x, y = cell.x, cell.y
