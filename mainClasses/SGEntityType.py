@@ -1338,6 +1338,82 @@ class SGEntityType(AttributeAndValueFunctionalities):
         symbology.is_classification = True
         return symbology
 
+    def buildSymbologyChain(self, chain_spec, parent_name=None):
+        """
+        Build a chain of extended symbologies with simplified syntax.
+
+        Creates a linear hierarchy of symbologies where each extends the previous one.
+        Much simpler than calling newSymbology() + extendSymbology() multiple times.
+
+        Args:
+            chain_spec (list): List of tuples, each defining one level:
+                - (attribute, value_aspects, name, visible_in_menu)
+                - Example: [
+                    ("landUse", {"grass": Qt.green, ...}, "LandUse_Base", False),
+                    ("Protection", {SGAspect(...), ...}, "LandUse_Protected", True),
+                    ("Accessibility", {...}, "LandUse_Protected_Accessible", False)
+                  ]
+            parent_name (str, optional): For multi-chain building, the name of parent symbology
+                                        from a previous chain to extend from
+
+        Returns:
+            list: The created symbologies in order (for potential further chaining)
+
+        Example:
+            # Simple linear chain
+            Cell.buildSymbologyChain([
+                ("landUse", {...}, "LandUse_Base", False),
+                ("Protection", {...}, "LandUse_Protected", True),
+            ])
+
+            # Multi-chain with cross-linking
+            Cell.buildSymbologyChain([
+                ("landUse", {...}, "LandUse_Base", False),
+                ("Protection", {...}, "LandUse_Protected", True),
+            ])
+            Cell.buildSymbologyChain([
+                ("Accessibility", {...}, "LandUse_Protected_Accessible", False),
+            ], parent_name="LandUse_Protected")
+        """
+        created_symbologies = []
+        parent_symbology = None
+
+        # If starting from an existing parent, find it
+        if parent_name:
+            if parent_name in self.model.symbologies:
+                parent_symbology = self.model.symbologies[parent_name]
+            else:
+                raise ValueError(f"Parent symbology '{parent_name}' not found in model")
+
+        # Build each level in the chain
+        for i, spec in enumerate(chain_spec):
+            attribute, value_aspects, name, visible_in_menu = spec[:4]
+
+            if i == 0 and parent_symbology is None:
+                # First in chain and no parent: use newSymbology()
+                symbology = self.newSymbology(
+                    attribute, value_aspects,
+                    name=name,
+                    visible_in_menu=visible_in_menu
+                )
+            else:
+                # Use parent from previous level or provided parent
+                if parent_symbology is None and i > 0:
+                    parent_symbology = created_symbologies[-1]
+
+                symbology = self.extendSymbology(
+                    parent_symbology=parent_symbology,
+                    attribute=attribute,
+                    value_aspects=value_aspects,
+                    name=name,
+                    visible_in_menu=visible_in_menu
+                )
+
+            created_symbologies.append(symbology)
+            parent_symbology = symbology  # Next level extends this one
+
+        return created_symbologies
+
     def extendSymbology(self, parent_symbology, attribute, value_aspects=None, name=None, visible_in_menu=True, **shared_aspect):
         """
         Extend an existing symbology to create a child symbology in a hierarchy.
