@@ -1715,47 +1715,46 @@ class SGEntityType(AttributeAndValueFunctionalities):
             self._auto_derived_symbologies.add(name)
 
         # Wrap rule function to apply default symbology inheritance
-        default_for_attr = self._default_symbology_by_attribute.get(attribute)
-
-        if default_for_attr:
-            # Create wrapper that merges rule result with default
+        # Merge defaults from ALL attributes, not just the current one
+        if self._default_symbology_by_attribute:
             original_rule = rule_function
             def wrapped_rule(entity):
+                # Start with merged defaults from all attributes
+                merged_aspect = SGAspect()
+
+                # Resolve and merge ALL default symbologies for this entity
+                for def_attribute, default_mapping_or_aspect in self._default_symbology_by_attribute.items():
+                    entity_value = entity.getValue(def_attribute) if hasattr(entity, 'getValue') else None
+
+                    if isinstance(default_mapping_or_aspect, dict):
+                        # Mapping: find aspect for this value
+                        if entity_value in default_mapping_or_aspect:
+                            default_aspect = default_mapping_or_aspect[entity_value]
+                            if isinstance(default_aspect, SGAspect):
+                                # Merge default into result
+                                for attr_name in dir(default_aspect):
+                                    if not attr_name.startswith('_') and not callable(getattr(default_aspect, attr_name)):
+                                        val = getattr(default_aspect, attr_name)
+                                        if val is not None and getattr(merged_aspect, attr_name, None) is None:
+                                            setattr(merged_aspect, attr_name, val)
+                    elif isinstance(default_mapping_or_aspect, SGAspect):
+                        # Fixed aspect: apply to all
+                        for attr_name in dir(default_mapping_or_aspect):
+                            if not attr_name.startswith('_') and not callable(getattr(default_mapping_or_aspect, attr_name)):
+                                val = getattr(default_mapping_or_aspect, attr_name)
+                                if val is not None and getattr(merged_aspect, attr_name, None) is None:
+                                    setattr(merged_aspect, attr_name, val)
+
+                # Now merge with rule result (rule overrides defaults)
                 rule_aspect = original_rule(entity)
-                if rule_aspect is None:
-                    rule_aspect = SGAspect()
-
-                # Get default aspect for this entity value
-                entity_value = entity.getValue(attribute) if hasattr(entity, 'getValue') else None
-
-                if isinstance(default_for_attr, dict) and entity_value in default_for_attr:
-                    default_aspect = default_for_attr[entity_value]
-                    if isinstance(default_aspect, SGAspect):
-                        # Merge: rule overrides default for non-None properties
-                        merged = SGAspect()
-                        for attr_name in dir(default_aspect):
-                            if not attr_name.startswith('_') and not callable(getattr(default_aspect, attr_name)):
-                                setattr(merged, attr_name, getattr(default_aspect, attr_name))
-                        for attr_name in dir(rule_aspect):
-                            if not attr_name.startswith('_') and not callable(getattr(rule_aspect, attr_name)):
-                                val = getattr(rule_aspect, attr_name)
-                                if val is not None:
-                                    setattr(merged, attr_name, val)
-                        return merged
-                elif isinstance(default_for_attr, SGAspect):
-                    # Apply fixed default as base
-                    merged = SGAspect()
-                    for attr_name in dir(default_for_attr):
-                        if not attr_name.startswith('_') and not callable(getattr(default_for_attr, attr_name)):
-                            setattr(merged, attr_name, getattr(default_for_attr, attr_name))
+                if rule_aspect is not None:
                     for attr_name in dir(rule_aspect):
                         if not attr_name.startswith('_') and not callable(getattr(rule_aspect, attr_name)):
                             val = getattr(rule_aspect, attr_name)
                             if val is not None:
-                                setattr(merged, attr_name, val)
-                    return merged
+                                setattr(merged_aspect, attr_name, val)
 
-                return rule_aspect
+                return merged_aspect
 
             final_rule = wrapped_rule
         else:
