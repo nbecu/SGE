@@ -33,48 +33,44 @@ land_sym = Cell.newSymbology("landUse", {
 # ============================================================================
 # LEVEL 1: Extend base with protection level styling (magenta borders)
 # ============================================================================
-prot_magenta = land_sym.extend(
+prot_magenta = Cell.extendSymbology(
+    parent_symbology=land_sym,
+    attribute="ProtectionLevel",
     name="LandUse_Protected_Magenta",
-    mapping={
+    value_aspects={
         "Reserve": SGAspect(border_color=Qt.magenta, border_size=3),
         "Free": SGAspect(border_color=Qt.gray, border_size=1)
     },
     visible_in_menu=True
 )
-prot_magenta.rule_function = lambda cell: prot_magenta.resolve_aspect(
-    entity=cell,
-    attribute_value=cell.getValue("ProtectionLevel")
-) if hasattr(cell, 'getValue') else None
+
 
 # Alternative path: extend base with red borders
-prot_red = land_sym.extend(
+prot_red = Cell.extendSymbology(
+    parent_symbology=land_sym,
+    attribute="ProtectionLevel",
     name="LandUse_Protected_Red",
-    mapping={
+    value_aspects={
         "Reserve": SGAspect(border_color=Qt.darkRed, border_size=5),
         "Free": SGAspect(border_color=Qt.black, border_size=1)
     },
     visible_in_menu=True
 )
-prot_red.rule_function = lambda cell: prot_red.resolve_aspect(
-    entity=cell,
-    attribute_value=cell.getValue("ProtectionLevel")
-) if hasattr(cell, 'getValue') else None
+
 
 # ============================================================================
 # LEVEL 2: Further extend the magenta branch with accessibility
 # ============================================================================
-prot_magenta_access = prot_magenta.extend(
+prot_magenta_access = Cell.extendSymbology(
+    parent_symbology=prot_magenta,
+    attribute="Accessibility",
     name="LandUse_Protected_Magenta_Accessible",
-    mapping={
+    value_aspects={
         "Hard": SGAspect(opacity=0.6, text_content="♦ HARD"),
         "Easy": SGAspect(opacity=1.0, text_content="✓ EASY")
     },
     visible_in_menu=False  # Hidden: this is an intermediate construction symbology
 )
-prot_magenta_access.rule_function = lambda cell: prot_magenta_access.resolve_aspect(
-    entity=cell,
-    attribute_value=cell.getValue("Accessibility")
-) if hasattr(cell, 'getValue') else None
 
 
 myModel.launch()

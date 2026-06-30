@@ -1332,6 +1332,61 @@ class SGEntityType(AttributeAndValueFunctionalities):
         symbology.is_classification = True
         return symbology
 
+    def extendSymbology(self, parent_symbology, attribute, value_aspects=None, name=None, visible_in_menu=True, **shared_aspect):
+        """
+        Extend an existing symbology to create a child symbology in a hierarchy.
+
+        The new symbology inherits visual properties from the parent and adds/overrides
+        with its own mapping. When resolving, child properties override parent properties.
+
+        Args:
+            parent_symbology (SGSymbology): The parent symbology to extend
+            attribute (str): New attribute this level applies to
+            value_aspects (dict): {value: SGAspect} for this level's visual properties
+            name (str): Name of the extended symbology (required, must be unique)
+            visible_in_menu (bool): Whether to show in menu (default True; set False for intermediate construction)
+            **shared_aspect: SGAspect properties applied to all values in mapping
+
+        Returns:
+            SGSymbology: The created extended symbology (already registered with model)
+
+        Example:
+            base = Cell.newSymbology("landUse", {...}, name="LandUse")
+            extended = Cell.extendSymbology(base, "ProtectionLevel", {...}, name="LandUse_Protected")
+        """
+        if name is None:
+            raise ValueError("name parameter is required for extendSymbology()")
+
+        # Create extended symbology using parent's extend() method
+        new_sym = parent_symbology.extend(name, value_aspects, visible_in_menu=visible_in_menu)
+
+        # Register it like newSymbology() does
+        symbology_key = f"{name}_{self.name}"
+
+        if symbology_key not in self.model.symbologies:
+            self.model.symbologies[symbology_key] = new_sym
+
+        if name not in self.model.symbologies:
+            self.model.symbologies[name] = new_sym
+
+        # Register attribute mapping
+        if name not in self.model.symbology_to_attribute:
+            self.model.symbology_to_attribute[name] = attribute
+
+        # Auto-create or update group
+        if name not in self.model.symbology_groups:
+            self.model.symbology_groups[name] = SGSymbologyGroup(name)
+
+        group = self.model.symbology_groups[name]
+        group.add_symbology(self.name, new_sym)
+
+        # Register in menu bar (only if visible_in_menu=True)
+        if visible_in_menu:
+            self.model._addOrUpdateGroupMenuItem(name)
+            self.model.addEntTypeSymbologyinMenuBar(self, name, isBorder=False)
+
+        return new_sym
+
     def newSymbologyRule(self, attribute, rule_function, name=None):
         """
         Create a rule-based symbology using a custom function.
