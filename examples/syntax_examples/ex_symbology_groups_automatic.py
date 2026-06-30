@@ -32,7 +32,7 @@ from PyQt6.QtGui import QColor
 
 monApp = QtWidgets.QApplication([])
 
-myModel = SGModel(windowTitle="Automatic Symbology Groups - Fertility Attribute", width=1000, height=700)
+myModel = SGModel(windowTitle="Automatic Symbology Groups - Fertility Attribute")
 
 # ============================================================================
 # Create multiple entity types with the SAME ATTRIBUTE

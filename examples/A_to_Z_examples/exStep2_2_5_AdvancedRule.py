@@ -50,7 +50,7 @@ def advanced_multi_context_rule(cell):
     protection = cell.getValue("ProtectionLevel")
 
     # Access cell position
-    x, y = cell.x, cell.y
+    x, y = cell.xCoord, cell.yCoord
 
     # Access cell context
     agent_count = len(cell.agents) if hasattr(cell, 'agents') else 0
@@ -100,10 +100,10 @@ Cell.newSymbologyRule("ProtectionLevel", advanced_multi_context_rule,
                       name="AdvancedMultiContext")
 
 # Optional: Create some agents to demonstrate agent-based styling
-agent_type = myModel.newAgentType("Scout", color=Qt.blue)
-myModel.newAgent(agent_type, myModel.getCell(3, 3))
-myModel.newAgent(agent_type, myModel.getCell(5, 5))
-myModel.newAgent(agent_type, myModel.getCell(7, 2))
+agent_type = myModel.newAgentType("Scout", defaultColor=Qt.blue,shape="ellipseAgent1")
+agent_type.newAgentOnCell(Cell.getCell(3, 3))
+agent_type.newAgentOnCell(Cell.getCell(5, 5))
+agent_type.newAgentOnCell(Cell.getCell(7, 2))
 
 myModel.launch()
 
