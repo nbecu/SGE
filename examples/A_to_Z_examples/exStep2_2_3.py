@@ -36,21 +36,9 @@ Cell.newSymbologyExtended([
     }
 ], name="LandUse_Protected_Magenta")
 
-# Alternative: different protection styling (red instead of magenta)
-Cell.newSymbologyExtended([
-    "landUse", {
-        "grass": Qt.green,
-        "shrub": Qt.yellow,
-        "forest": Qt.darkGreen
-    },
-    "ProtectionLevel", {
-        "Reserve": SGAspect(border_color=Qt.darkRed, border_size=5),
-        "Free": SGAspect(border_color=Qt.black, border_size=1)
-    }
-], name="LandUse_Protected_Red", visible_in_menu=False)
 
 # Display the main symbology
-Cell.displaySymbology("LandUse_Protected_Magenta")
+# Cell.displaySymbology("LandUse_Protected_Magenta")
 
 myModel.launch()
 
