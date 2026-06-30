@@ -37,6 +37,7 @@ class SGEntityType(AttributeAndValueFunctionalities):
         # Aspect system (hierarchical symbology management)
         self._auto_derived_symbologies = set()  # Track auto-derived names per EntityType (to catch duplicates)
         self._first_symbology_by_attribute = {}  # Track which attributes have had their first symbology auto-displayed
+        self._default_symbology_by_attribute = {}  # {attribute: mapping or SGAspect} - inherited by all symbologies for that attribute
 
         # Create default symbology from default colors
         self.default_symbology = self._create_default_symbology()
@@ -64,6 +65,75 @@ class SGEntityType(AttributeAndValueFunctionalities):
         self.customTooltips = {}
 
     
+    def _apply_default_symbology_inheritance(self, attribute, value_aspects):
+        """Merge attribute default symbology with the provided mapping.
+
+        If a default symbology exists for this attribute, merge it with the provided mapping.
+        Provided values override defaults (child overrides parent).
+
+        Args:
+            attribute (str): Attribute name
+            value_aspects (dict): {value: SGAspect} mapping
+
+        Returns:
+            dict: Merged {value: SGAspect} mapping with defaults applied
+        """
+        from mainClasses.SGAspect import SGAspect
+
+        if attribute not in self._default_symbology_by_attribute:
+            return value_aspects
+
+        default = self._default_symbology_by_attribute[attribute]
+
+        # If default is a dict mapping, merge with provided aspects
+        if isinstance(default, dict):
+            merged = default.copy()
+            if value_aspects:
+                for value, aspect in value_aspects.items():
+                    if aspect is None:
+                        continue
+                    if isinstance(aspect, SGAspect):
+                        # Merge aspects: child overrides parent properties
+                        default_aspect = merged.get(value, SGAspect())
+                        if not isinstance(default_aspect, SGAspect):
+                            default_aspect = SGAspect()
+                        # Child aspect overrides parent for non-None properties
+                        merged_aspect = SGAspect()
+                        # Copy parent properties
+                        for attr in dir(default_aspect):
+                            if not attr.startswith('_') and not callable(getattr(default_aspect, attr)):
+                                setattr(merged_aspect, attr, getattr(default_aspect, attr))
+                        # Override with child properties
+                        for attr in dir(aspect):
+                            if not attr.startswith('_') and not callable(getattr(aspect, attr)):
+                                child_val = getattr(aspect, attr)
+                                if child_val is not None:
+                                    setattr(merged_aspect, attr, child_val)
+                        merged[value] = merged_aspect
+            return merged
+
+        # If default is a fixed SGAspect, apply it as base for all values
+        elif isinstance(default, SGAspect):
+            merged = {}
+            for value, aspect in (value_aspects.items() if value_aspects else []):
+                if aspect is None:
+                    merged[value] = default
+                else:
+                    # Merge: child overrides parent
+                    merged_aspect = SGAspect()
+                    for attr in dir(default):
+                        if not attr.startswith('_') and not callable(getattr(default, attr)):
+                            setattr(merged_aspect, attr, getattr(default, attr))
+                    for attr in dir(aspect):
+                        if not attr.startswith('_') and not callable(getattr(aspect, attr)):
+                            child_val = getattr(aspect, attr)
+                            if child_val is not None:
+                                setattr(merged_aspect, attr, child_val)
+                    merged[value] = merged_aspect
+            return merged
+
+        return value_aspects
+
     def _create_default_symbology(self):
         """Create the default symbology from default colors.
 
@@ -1040,20 +1110,48 @@ class SGEntityType(AttributeAndValueFunctionalities):
     #todo could be interesting to add a method to copy value of one entity to another entity (or to entities compliant with a condition)
 
 
-    def setDefaultSymbology(self, background_color=None, border_color=None, border_size=None):
-        """Redefine the default symbology (visual style) for this entity type.
+    def setDefaultSymbology(self, attribute=None, value_aspects=None, background_color=None, border_color=None, border_size=None):
+        """Redefine the default symbology (visual style) for this entity type or a specific attribute.
 
-        This updates both the old-style properties (for backward compatibility) and
-        recreates the default_symbology with the new colors.
+        Supports two modes:
+        1. ATTRIBUTE-SPECIFIC DEFAULT (NEW):
+           - setDefaultSymbology("landUse", {value: SGAspect, ...})  # Mapping inheritance
+           - setDefaultSymbology("landUse", aspect_object)            # Fixed aspect for all values
+           All symbologies created for this attribute inherit the mapping.
+
+        2. ENTITY-WIDE DEFAULT (OLD, backward compat):
+           - setDefaultSymbology(background_color="green", border_color="darkgreen", border_size=2)
+           Sets default colors for the entire entity type.
 
         Args:
-            background_color (str or QColor, optional): Background color
-            border_color (str or QColor, optional): Border color
-            border_size (int, optional): Border width in pixels
+            attribute (str, optional): Attribute name (for mode 1). If provided, value_aspects is required.
+            value_aspects (dict or SGAspect, optional):
+                - dict: {value: SGAspect} mapping (inherited by all symbologies for this attribute)
+                - SGAspect: Fixed aspect applied to all values
+            background_color (str or QColor, optional): Background color (mode 2, old style)
+            border_color (str or QColor, optional): Border color (mode 2, old style)
+            border_size (int, optional): Border width in pixels (mode 2, old style)
 
-        Example:
+        Example (NEW - attribute-specific):
+            Cell.setDefaultSymbology("landUse", {
+                "grass": Qt.green,
+                "forest": Qt.darkGreen
+            })
+
+        Example (OLD - entity-wide):
             Sheep.setDefaultSymbology(background_color="green", border_color="darkgreen", border_size=2)
         """
+        # MODE 1: Attribute-specific default (NEW)
+        if attribute is not None and value_aspects is not None:
+            if not hasattr(self, '_default_symbology_by_attribute'):
+                self._default_symbology_by_attribute = {}
+
+            # Store the default mapping for this attribute
+            # It will be inherited by all symbologies created for this attribute
+            self._default_symbology_by_attribute[attribute] = value_aspects
+            return
+
+        # MODE 2: Entity-wide default (OLD, backward compat)
         # Update old-style properties for backward compatibility
         if background_color is not None:
             self.defaultShapeColor = background_color
@@ -1222,6 +1320,9 @@ class SGEntityType(AttributeAndValueFunctionalities):
         # Re-add max_value for classifications (if it existed in original mapping)
         if max_value is not None:
             adapted_mapping['__max_value__'] = max_value
+
+        # Apply default symbology inheritance (if exists for this attribute)
+        adapted_mapping = self._apply_default_symbology_inheritance(attribute, adapted_mapping)
 
         # Create unique symbology for this type
         symbology_key = f"{name}_{self.name}"
@@ -1613,12 +1714,59 @@ class SGEntityType(AttributeAndValueFunctionalities):
         if auto_derived:
             self._auto_derived_symbologies.add(name)
 
+        # Wrap rule function to apply default symbology inheritance
+        default_for_attr = self._default_symbology_by_attribute.get(attribute)
+
+        if default_for_attr:
+            # Create wrapper that merges rule result with default
+            original_rule = rule_function
+            def wrapped_rule(entity):
+                rule_aspect = original_rule(entity)
+                if rule_aspect is None:
+                    rule_aspect = SGAspect()
+
+                # Get default aspect for this entity value
+                entity_value = entity.getValue(attribute) if hasattr(entity, 'getValue') else None
+
+                if isinstance(default_for_attr, dict) and entity_value in default_for_attr:
+                    default_aspect = default_for_attr[entity_value]
+                    if isinstance(default_aspect, SGAspect):
+                        # Merge: rule overrides default for non-None properties
+                        merged = SGAspect()
+                        for attr_name in dir(default_aspect):
+                            if not attr_name.startswith('_') and not callable(getattr(default_aspect, attr_name)):
+                                setattr(merged, attr_name, getattr(default_aspect, attr_name))
+                        for attr_name in dir(rule_aspect):
+                            if not attr_name.startswith('_') and not callable(getattr(rule_aspect, attr_name)):
+                                val = getattr(rule_aspect, attr_name)
+                                if val is not None:
+                                    setattr(merged, attr_name, val)
+                        return merged
+                elif isinstance(default_for_attr, SGAspect):
+                    # Apply fixed default as base
+                    merged = SGAspect()
+                    for attr_name in dir(default_for_attr):
+                        if not attr_name.startswith('_') and not callable(getattr(default_for_attr, attr_name)):
+                            setattr(merged, attr_name, getattr(default_for_attr, attr_name))
+                    for attr_name in dir(rule_aspect):
+                        if not attr_name.startswith('_') and not callable(getattr(rule_aspect, attr_name)):
+                            val = getattr(rule_aspect, attr_name)
+                            if val is not None:
+                                setattr(merged, attr_name, val)
+                    return merged
+
+                return rule_aspect
+
+            final_rule = wrapped_rule
+        else:
+            final_rule = rule_function
+
         # Create unique symbology for this type with rule function
         symbology_key = f"{name}_{self.name}"
 
         if symbology_key not in self.model.symbologies:
             # Create symbology with rule_function (no mapping for rule-based)
-            symbology = SGSymbology(name, mapping=None, rule_function=rule_function)
+            symbology = SGSymbology(name, mapping=None, rule_function=final_rule)
         else:
             symbology = self.model.symbologies[symbology_key]
 

@@ -18,16 +18,15 @@ Cell.setEntities("ProtectionLevel", "Free")
 Cell.setRandomEntities("ProtectionLevel", "Reserve", 1)
 
 # ============================================================================
-# Background symbology: Land use colors
+# Default symbology for landUse: colors (Level 0)
 # ============================================================================
-Cell.newSymbology("landUse",
-    {
-        "grass": Qt.green,
-        "shrub": Qt.yellow,
-        "forest": Qt.darkGreen
-    },
-    name="LandUse_Background"
-)
+# This defines the default appearance for landUse values
+# All other symbologies for this entity type will inherit these colors
+Cell.setDefaultSymbology("landUse", {
+    "grass": Qt.green,
+    "shrub": Qt.yellow,
+    "forest": Qt.darkGreen
+})
 
 # ============================================================================
 # Rule-based symbology: Combine landUse + ProtectionLevel for border styling
