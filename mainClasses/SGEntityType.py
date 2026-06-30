@@ -426,9 +426,10 @@ class SGEntityType(AttributeAndValueFunctionalities):
         group = self.model.symbology_groups[name]
         group.add_symbology(self.name, symbology)
 
-        # Register in menu bar
-        self.model._addOrUpdateGroupMenuItem(name)
-        self.model.addEntTypeSymbologyinMenuBar(self, name, isBorder=False)
+        # Register in menu bar (only if visible_in_menu=True)
+        if getattr(symbology, 'visible_in_menu', True):  # Default to True for backward compat
+            self.model._addOrUpdateGroupMenuItem(name)
+            self.model.addEntTypeSymbologyinMenuBar(self, name, isBorder=False)
 
         # Auto-display first symbology created for each attribute
         # Subsequent symbologies for the same attribute don't auto-display (user can switch via menu)
@@ -1089,7 +1090,7 @@ class SGEntityType(AttributeAndValueFunctionalities):
         return model_action
     
 
-    def newSymbology(self, attribute, value_aspects=None, name=None, **shared_aspect):
+    def newSymbology(self, attribute, value_aspects=None, name=None, visible_in_menu=True, **shared_aspect):
         """
         Declare a new symbology for nominal/discrete attribute values.
 
@@ -1227,6 +1228,9 @@ class SGEntityType(AttributeAndValueFunctionalities):
         else:
             symbology = self.model.symbologies[symbology_key]
 
+        # Set visibility flag
+        symbology.visible_in_menu = visible_in_menu
+
         # Register with model (common for all symbology types)
         self._registerSymbologyWithModel(symbology, attribute, name, symbology_key)
 
@@ -1241,7 +1245,7 @@ class SGEntityType(AttributeAndValueFunctionalities):
         return symbology
 
 
-    def newSymbologyGradient(self, attribute, value_aspects, interpolation='linear', name=None, **shared_aspect):
+    def newSymbologyGradient(self, attribute, value_aspects, interpolation='linear', name=None, visible_in_menu=True, **shared_aspect):
         """
         Create a gradient symbology with smooth color interpolation between key points.
 
@@ -1279,6 +1283,7 @@ class SGEntityType(AttributeAndValueFunctionalities):
         symbology = self.newSymbology(
             attribute, value_aspects,
             name=name,
+            visible_in_menu=visible_in_menu,
             **shared_aspect
         )
         # Mark as gradient symbology and set interpolation
@@ -1286,7 +1291,7 @@ class SGEntityType(AttributeAndValueFunctionalities):
         symbology.interpolation = interpolation
         return symbology
 
-    def newSymbologyClassified(self, attribute, value_aspects, name=None, **shared_aspect):
+    def newSymbologyClassified(self, attribute, value_aspects, name=None, visible_in_menu=True, **shared_aspect):
         """
         Create a classification symbology that maps discrete intervals to colors.
 
@@ -1326,6 +1331,7 @@ class SGEntityType(AttributeAndValueFunctionalities):
         symbology = self.newSymbology(
             attribute, value_aspects,
             name=name,
+            visible_in_menu=visible_in_menu,
             **shared_aspect
         )
         # Mark as classification so legend displays classes, not gradient bar
@@ -1387,7 +1393,7 @@ class SGEntityType(AttributeAndValueFunctionalities):
 
         return new_sym
 
-    def newSymbologyRule(self, attribute, rule_function, name=None):
+    def newSymbologyRule(self, attribute, rule_function, name=None, visible_in_menu=True):
         """
         Create a rule-based symbology using a custom function.
 
@@ -1453,6 +1459,9 @@ class SGEntityType(AttributeAndValueFunctionalities):
             symbology = SGSymbology(name, mapping=None, rule_function=rule_function)
         else:
             symbology = self.model.symbologies[symbology_key]
+
+        # Set visibility flag
+        symbology.visible_in_menu = visible_in_menu
 
         # Register with model (common for all symbology types)
         self._registerSymbologyWithModel(symbology, attribute, name, symbology_key)
