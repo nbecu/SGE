@@ -1759,11 +1759,12 @@ class SGEntityType(AttributeAndValueFunctionalities):
                 # Now merge with rule result (rule overrides defaults)
                 rule_aspect = original_rule(entity)
                 if rule_aspect is not None:
+                    # Rule properties ALWAYS override defaults (even if None in merged)
                     for attr_name in dir(rule_aspect):
                         if not attr_name.startswith('_') and not callable(getattr(rule_aspect, attr_name)):
                             val = getattr(rule_aspect, attr_name)
-                            if val is not None:
-                                setattr(merged_aspect, attr_name, val)
+                            # Always apply rule properties, they have priority
+                            setattr(merged_aspect, attr_name, val)
 
                 return merged_aspect
 
