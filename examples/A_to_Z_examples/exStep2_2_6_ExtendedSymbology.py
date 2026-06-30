@@ -28,7 +28,7 @@ land_sym = Cell.newSymbology("landUse", {
     "grass": Qt.green,
     "shrub": Qt.yellow,
     "forest": Qt.darkGreen
-}, name="LandUse_Base", visible_in_menu=True)
+}, name="LandUse_Base", visible_in_menu=False)
 
 # ============================================================================
 # LEVEL 1: Extend base with protection level styling (magenta borders)
@@ -44,6 +44,7 @@ prot_magenta = Cell.extendSymbology(
     visible_in_menu=True
 )
 
+# Cell.displaySymbology("LandUse_Protected_Magenta")  
 
 # Alternative path: extend base with red borders
 prot_red = Cell.extendSymbology(
@@ -54,7 +55,7 @@ prot_red = Cell.extendSymbology(
         "Reserve": SGAspect(border_color=Qt.darkRed, border_size=5),
         "Free": SGAspect(border_color=Qt.black, border_size=1)
     },
-    visible_in_menu=True
+    visible_in_menu=False
 )
 
 
