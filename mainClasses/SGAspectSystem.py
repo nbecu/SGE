@@ -253,10 +253,26 @@ class SGSymbology:
                             setattr(merged, attr_name, val)
 
         # Merge provided aspect (overrides defaults)
+        # Explicitly copy important properties to ensure they're not lost
+        important_attrs = [
+            'background_color', 'border_color', 'border_size', 'border_style',
+            'text_content', 'text_color', 'text_size', 'text_font', 'text_weight',
+            'opacity', 'animation', 'animation_duration'
+        ]
+
+        # First, try to copy all attributes via dir()
         for attr_name in dir(aspect):
-            if not attr_name.startswith('_') and not callable(getattr(aspect, attr_name)):
+            if attr_name.startswith('_') or callable(getattr(aspect, attr_name, None)):
+                continue
+            val = getattr(aspect, attr_name, None)
+            # Always apply provided aspect properties (they override defaults)
+            if val is not None:
+                setattr(merged, attr_name, val)
+
+        # Then explicitly ensure important attributes are copied even if None
+        for attr_name in important_attrs:
+            if hasattr(aspect, attr_name):
                 val = getattr(aspect, attr_name)
-                # Always apply provided aspect properties (they override defaults)
                 setattr(merged, attr_name, val)
 
         return merged
