@@ -41,6 +41,55 @@ class SGSymbology:
         self.interpolation = None  # 'linear', 'log', 'exp', 'sigmoid' (for gradients, Phase 3)
         self.classification_method = None  # 'quantile', 'equidistant', 'jenks', 'manual' (Phase 3)
 
+        # Nested/Extended symbology hierarchy
+        self.parent_symbology = None  # Parent symbology (for .extend() chains)
+        self.visible_in_menu = True  # Can be hidden from menu (for intermediate construction symbologies)
+
+    def resolve_aspect_hierarchy(self, entity=None, attribute_value=None):
+        """
+        Resolve SGAspect considering the full parent-child hierarchy.
+
+        Traverses from root to leaf, combining aspects at each level.
+        Properties from deeper levels (closer to leaf) override parent properties.
+
+        Args:
+            entity (optional): Entity instance (required for rule_function)
+            attribute_value (optional): Attribute value (for category/gradient lookup)
+
+        Returns:
+            SGAspect or None
+        """
+        from mainClasses.SGAspect import SGAspect
+
+        # Build the chain from root to this node
+        chain = []
+        current = self
+        while current:
+            chain.insert(0, current)  # Insert at beginning to get root-first order
+            current = current.parent_symbology
+
+        # Resolve and merge aspects from root to leaf
+        combined_aspect = None
+
+        for symbology in chain:
+            aspect = symbology.resolve_aspect(entity=entity, attribute_value=attribute_value)
+            if aspect:
+                if combined_aspect is None:
+                    combined_aspect = aspect.copy() if hasattr(aspect, 'copy') else SGAspect()
+                    # Copy all properties from first aspect
+                    for attr in dir(aspect):
+                        if not attr.startswith('_') and not callable(getattr(aspect, attr)):
+                            setattr(combined_aspect, attr, getattr(aspect, attr))
+                else:
+                    # Merge: properties from this aspect override combined_aspect
+                    for attr in dir(aspect):
+                        if not attr.startswith('_') and not callable(getattr(aspect, attr)):
+                            value = getattr(aspect, attr, None)
+                            if value is not None:
+                                setattr(combined_aspect, attr, value)
+
+        return combined_aspect
+
     def resolve_aspect(self, entity=None, attribute_value=None):
         """
         Resolve which SGAspect applies to this entity/value.
@@ -114,6 +163,33 @@ class SGSymbology:
                         return aspect
 
         return None
+
+    def extend(self, name, mapping, rule_function=None, visible_in_menu=True):
+        """
+        Create a new symbology that extends this one (hierarchical inheritance).
+
+        The new symbology inherits all visual properties from this parent and adds/overrides
+        with its own mapping or rule. When resolving aspects, properties from the child
+        override those from the parent.
+
+        Args:
+            name (str): Name of the new extended symbology
+            mapping (dict, optional): {value: SGAspect} for this level's visual properties
+            rule_function (callable, optional): function(entity) → SGAspect for rule-based
+            visible_in_menu (bool): Whether to show in menu (default True; set False for intermediate construction symbologies)
+
+        Returns:
+            SGSymbology: New symbology with parent=self
+
+        Example:
+            base = Cell.newSymbology("landUse", {"grass": Qt.green, ...}, name="LandUse")
+            prot = base.extend("ProtectionLevel", {"Reserve": SGAspect(border_color=Qt.magenta)})
+            acc = prot.extend("Accessibility", {"Hard": SGAspect(opacity=0.5)})
+        """
+        new_sym = SGSymbology(name, mapping, rule_function)
+        new_sym.parent_symbology = self
+        new_sym.visible_in_menu = visible_in_menu
+        return new_sym
 
     def _interpolate_aspect(self, value):
         """
@@ -358,10 +434,18 @@ class SGAspectResolver:
         """
         attr_value = entity.value(attribute) if hasattr(entity, 'value') else None
 
+        # Helper to resolve with hierarchy support
+        def _resolve_with_hierarchy(symbology, entity, attr_value):
+            """Resolve symbology, using hierarchy if present"""
+            if hasattr(symbology, 'parent_symbology') and symbology.parent_symbology:
+                return symbology.resolve_aspect_hierarchy(entity=entity, attribute_value=attr_value)
+            else:
+                return symbology.resolve_aspect(entity=entity, attribute_value=attr_value)
+
         # 1. Try entity instance override first
         if hasattr(entity, 'instance_aspects') and symbology_name in entity.instance_aspects:
             symbology = entity.instance_aspects[symbology_name]
-            aspect = symbology.resolve_aspect(entity=entity, attribute_value=attr_value)
+            aspect = _resolve_with_hierarchy(symbology, entity, attr_value)
             if aspect:
                 return aspect
 
@@ -371,7 +455,7 @@ class SGAspectResolver:
                 group = entity.model.symbology_groups[symbology_name]
                 symbology = group.get_symbology_for_type(entity.type.name)
                 if symbology:
-                    aspect = symbology.resolve_aspect(entity=entity, attribute_value=attr_value)
+                    aspect = _resolve_with_hierarchy(symbology, entity, attr_value)
                     if aspect:
                         return aspect
 
@@ -379,7 +463,7 @@ class SGAspectResolver:
         if hasattr(entity, 'model') and hasattr(entity.model, 'symbologies'):
             if symbology_name in entity.model.symbologies:
                 symbology = entity.model.symbologies[symbology_name]
-                aspect = symbology.resolve_aspect(entity=entity, attribute_value=attr_value)
+                aspect = _resolve_with_hierarchy(symbology, entity, attr_value)
                 if aspect:
                     return aspect
 
