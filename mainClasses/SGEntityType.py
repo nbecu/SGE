@@ -1338,7 +1338,7 @@ class SGEntityType(AttributeAndValueFunctionalities):
         symbology.is_classification = True
         return symbology
 
-    def newSymbologyCombined(self, flat_spec, name, visible_in_menu=True):
+    def newSymbologyExtended(self, flat_spec, name, visible_in_menu=True):
         """
         Create a combined (extended) symbology with ultra-simple syntax.
 

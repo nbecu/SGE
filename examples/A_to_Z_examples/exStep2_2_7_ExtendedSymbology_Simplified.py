@@ -20,12 +20,12 @@ Cell.setEntities("Accessibility", "Easy")
 Cell.setRandomEntities("Accessibility", "Hard", 2)
 
 # ============================================================================
-# ULTRA-SIMPLIFIED SYNTAX: newSymbologyCombined()
+# ULTRA-SIMPLIFIED SYNTAX: newSymbologyExtended()
 # ============================================================================
 # Flat list: [attribute1, mapping1, attribute2, mapping2, ...]
 # Creates hierarchy automatically!
 
-Cell.newSymbologyCombined([
+Cell.newSymbologyExtended([
     "landUse", {
         "grass": Qt.green,
         "shrub": Qt.yellow,
@@ -36,19 +36,6 @@ Cell.newSymbologyCombined([
         "Free": SGAspect(border_color=Qt.gray, border_size=1)
     }
 ], name="LandUse_Protected_Magenta")
-
-# Alternative: with red borders
-Cell.newSymbologyCombined([
-    "landUse", {
-        "grass": Qt.green,
-        "shrub": Qt.yellow,
-        "forest": Qt.darkGreen
-    },
-    "ProtectionLevel", {
-        "Reserve": SGAspect(border_color=Qt.darkRed, border_size=5),
-        "Free": SGAspect(border_color=Qt.black, border_size=1)
-    }
-], name="LandUse_Protected_Red", visible_in_menu=False)
 
 # Display the main symbology
 Cell.displaySymbology("LandUse_Protected_Magenta")
