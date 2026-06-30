@@ -19,9 +19,13 @@ Cell.setEntities("ProtectionLevel", "Free")
 Cell.setRandomEntities("ProtectionLevel", "Reserve", 1)
 
 
-# Symbology allows to specify the visual representation (color, shape, etc.) of cells based on attribute values
+# ============================================================================
+# Create individual symbologies for different attributes
+# ============================================================================
+
 # Symbology 1: Land use colors (background colors for grass, shrub, forest)
-Cell.newSymbology("landUse", {"grass":Qt.green,"shrub":Qt.yellow,"forest":Qt.darkGreen})
+Cell.newSymbology("landUse", {"grass":Qt.green,"shrub":Qt.yellow,"forest":Qt.darkGreen},
+                  name="LandUse")
 
 # Symbology 2: Protection level styling - first variant (magenta border for protected areas)
 Cell.newSymbology("ProtectionLevel", {
@@ -35,8 +39,24 @@ Cell.newSymbology("ProtectionLevel", {
     "Free": SGAspect(border_color=Qt.black, border_size=1)
 }, name="ProtectionLevel_Red")
 
-# Display the second symbology style
-Cell.displaySymbology("ProtectionLevel_Style2")
+# ============================================================================
+# Create symbology groups that combine multiple symbologies
+# ============================================================================
+
+# Group 1: Land use + Magenta protection styling
+group1 = myModel.newSymbologyGroup(
+    name="LandUse_WithMagentaProtection",
+    symbology_names=["LandUse", "ProtectionLevel_Magenta"]
+)
+
+# Group 2: Land use + Red protection styling
+group2 = myModel.newSymbologyGroup(
+    name="LandUse_WithRedProtection",
+    symbology_names=["LandUse", "ProtectionLevel_Red"]
+)
+
+# Activate the first group by default
+group1.activate(myModel)
 
 myModel.launch() 
 
