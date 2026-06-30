@@ -271,8 +271,9 @@ class SGSymbology:
 
         # Then explicitly ensure important attributes are copied even if None
         for attr_name in important_attrs:
-            if hasattr(aspect, attr_name):
-                val = getattr(aspect, attr_name)
+            # Use getattr directly to ensure we get the attribute even if hasattr() is quirky
+            val = getattr(aspect, attr_name, 'NOT_SET')
+            if val != 'NOT_SET':
                 setattr(merged, attr_name, val)
 
         return merged
