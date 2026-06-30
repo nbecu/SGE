@@ -8,15 +8,29 @@ Ce fichier documente l'├®tat actuel du d├®veloppement SGE, les probl├¿m
 
 ## ├ëtat actuel du d├®veloppement
 
-### Date de dernière mise à jour : Juin 2026
+### Date de dernière mise à jour : 2026-06-30
 ### Dernier chat utilisé : Claude Haiku 4.5 (Claude Code VSCode)
 ### Ordinateur de travail : Windows 11 (nbecu)
-### Branche actuelle : dev_background_image_ui (finalized, ready to merge)
-### Dernier chantier : Background Image UI Features A+B - Finalization
+### Branche actuelle : dev_june_2026
+### Dernier chantier : Symbology Groups Example Refinement
 
 ---
 
 ## Travail en cours
+
+### Juin 2026 - Symbology Groups Example Refinement (✅ COMPLETED)
+- **Statut** : ✅ Terminé
+- **Date** : 2026-06-30
+- **Description** : Correction d'exStep2_2_3.py pour démontrer correctement l'utilisation des SGSymbologyGroups en combinant plusieurs symbologies indépendantes (landUse colors + protection level borders)
+- **Fichiers modifiés** : 
+  - `examples/A_to_Z_examples/exStep2_2_3.py` (ajout de symbology groups)
+- **Changements clés** :
+  - Création de 3 symbologies indépendantes : `LandUse` (couleurs de fond), `ProtectionLevel_Magenta` (bordures magenta), `ProtectionLevel_Red` (bordures rouges)
+  - Création de 2 groupes : `LandUse_WithMagentaProtection`, `LandUse_WithRedProtection`
+  - Chaque groupe combine une symbologie landUse avec un style de protection différent
+  - Activation du groupe 1 par défaut avec `group1.activate(myModel)`
+- **Concept clé** : Symbologies indépendantes + groupes manuels = composition flexible de perspectives visuelles multiples
+- **Commit** : `3011c3f`
 
 ### Juin 2026 - Phase 3 Symbology Final Refinements (✅ READY TO MERGE)
 - **Statut** : ✅ Terminé, testé et prêt à merger
