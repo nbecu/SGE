@@ -45,15 +45,30 @@ def combined_attribute_rule(cell):
 
     # Forest + Reserve = thick magenta border (high priority)
     if land_use == "forest" and protection == "Reserve":
-        return SGAspect(border_color=Qt.magenta, border_size=5, text_content="Protected Forest")
+        return SGAspect(
+            border_color=Qt.magenta, border_size=5,
+            text_content="Protected Forest",
+            text_color=Qt.white,  # Explicit white text for visibility
+            text_size=10
+        )
 
     # Shrub + Reserve = medium magenta border
     elif land_use == "shrub" and protection == "Reserve":
-        return SGAspect(border_color=Qt.magenta, border_size=3, text_content="Protected Shrub")
+        return SGAspect(
+            border_color=Qt.magenta, border_size=3,
+            text_content="Protected Shrub",
+            text_color=Qt.white,
+            text_size=10
+        )
 
     # Grass + Reserve = thin magenta border
     elif land_use == "grass" and protection == "Reserve":
-        return SGAspect(border_color=Qt.magenta, border_size=2, text_content="Protected Grass")
+        return SGAspect(
+            border_color=Qt.magenta, border_size=2,
+            text_content="Protected Grass",
+            text_color=Qt.white,
+            text_size=10
+        )
 
     # Any Free cell = gray border (default)
     else:
